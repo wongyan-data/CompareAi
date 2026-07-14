@@ -2791,7 +2791,15 @@ async function postRows(rows, options) {
   const offerWriteResult = await upsertOfferRows(supabase, offers);
   await deactivateOffersById(supabase, staleOfferIds);
   await upsertRows(supabase, "api_transit_detection_runs", rows.runs, { onConflict: "id" });
-  await upsertRows(supabase, "api_transit_availability_samples", rows.availabilitySamples || [], { onConflict: "id" });
+  const uniqueSamples = [];
+  const seenSampleIds = new Set();
+  for (const sample of rows.availabilitySamples || []) {
+    if (!seenSampleIds.has(sample.id)) {
+      seenSampleIds.add(sample.id);
+      uniqueSamples.push(sample);
+    }
+  }
+  await upsertRows(supabase, "api_transit_availability_samples", uniqueSamples, { onConflict: "id" });
 
   return {
     ...plan,
